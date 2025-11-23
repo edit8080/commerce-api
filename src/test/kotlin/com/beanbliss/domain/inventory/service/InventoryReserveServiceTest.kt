@@ -35,13 +35,14 @@ class InventoryReserveServiceTest {
     // Mock 객체 (Repository Interface에 의존)
     private val inventoryRepository: InventoryRepository = mockk()
     private val inventoryReservationRepository: InventoryReservationRepository = mockk()
+    private val inventoryHelper: InventoryHelper = mockk()
 
     // 테스트 대상 (Service 인터페이스로 선언)
     private lateinit var inventoryService: InventoryService
 
     @BeforeEach
     fun setUp() {
-        inventoryService = InventoryService(inventoryRepository, inventoryReservationRepository)
+        inventoryService = InventoryService(inventoryRepository, inventoryReservationRepository, inventoryHelper)
     }
 
     private val now = LocalDateTime.now()
@@ -68,7 +69,7 @@ class InventoryReserveServiceTest {
         )
 
         // Mocking
-        every { inventoryRepository.findAllByProductOptionIdsWithLock(listOf(10L)) } returns listOf(inventory)
+        every { inventoryRepository.findAllByProductOptionIds(listOf(10L)) } returns listOf(inventory)
         every { inventoryReservationRepository.countActiveReservations(userId) } returns 0
         every { inventoryReservationRepository.sumQuantityByProductOptionIdAndStatus(10L, any()) } returns 90
         every { inventoryReservationRepository.saveAll(any()) } returns listOf(savedReservation)
@@ -79,13 +80,13 @@ class InventoryReserveServiceTest {
         // Then
         // [검증 1]: Repository 호출 순서 검증
         verifyOrder {
-            inventoryRepository.findAllByProductOptionIdsWithLock(listOf(10L))
+            inventoryRepository.findAllByProductOptionIds(listOf(10L))
             inventoryReservationRepository.countActiveReservations(userId)
             inventoryReservationRepository.sumQuantityByProductOptionIdAndStatus(10L, any())
             inventoryReservationRepository.saveAll(any())
         }
 
-        verify(exactly = 1) { inventoryRepository.findAllByProductOptionIdsWithLock(listOf(10L)) }
+        verify(exactly = 1) { inventoryRepository.findAllByProductOptionIds(listOf(10L)) }
         verify(exactly = 1) { inventoryReservationRepository.countActiveReservations(userId) }
         verify(exactly = 1) { inventoryReservationRepository.sumQuantityByProductOptionIdAndStatus(10L, any()) }
         verify(exactly = 1) { inventoryReservationRepository.saveAll(any()) }
@@ -113,7 +114,7 @@ class InventoryReserveServiceTest {
         val inventory = Inventory(productOptionId = 10L, stockQuantity = 100)
 
         // Mocking
-        every { inventoryRepository.findAllByProductOptionIdsWithLock(listOf(10L)) } returns listOf(inventory)
+        every { inventoryRepository.findAllByProductOptionIds(listOf(10L)) } returns listOf(inventory)
         every { inventoryReservationRepository.countActiveReservations(userId) } returns 1
 
         // When & Then
@@ -125,7 +126,7 @@ class InventoryReserveServiceTest {
         assertEquals("이미 진행 중인 주문 예약이 있습니다.", exception.message)
 
         // [검증]: 예외 발생 시 재고 조회 및 saveAll은 호출되지 않아야 함
-        verify(exactly = 1) { inventoryRepository.findAllByProductOptionIdsWithLock(listOf(10L)) }
+        verify(exactly = 1) { inventoryRepository.findAllByProductOptionIds(listOf(10L)) }
         verify(exactly = 1) { inventoryReservationRepository.countActiveReservations(userId) }
         verify(exactly = 0) { inventoryReservationRepository.sumQuantityByProductOptionIdAndStatus(any(), any()) }
         verify(exactly = 0) { inventoryReservationRepository.saveAll(any()) }
@@ -143,7 +144,7 @@ class InventoryReserveServiceTest {
         val inventory = Inventory(productOptionId = 10L, stockQuantity = 100)
 
         // Mocking
-        every { inventoryRepository.findAllByProductOptionIdsWithLock(listOf(10L)) } returns listOf(inventory)
+        every { inventoryRepository.findAllByProductOptionIds(listOf(10L)) } returns listOf(inventory)
         every { inventoryReservationRepository.countActiveReservations(userId) } returns 0
         every { inventoryReservationRepository.sumQuantityByProductOptionIdAndStatus(10L, any()) } returns 97 // 가용 재고 3개 (100 - 97 = 3)
 
@@ -157,7 +158,7 @@ class InventoryReserveServiceTest {
         assertTrue(exception.message!!.contains("10"))
 
         // [검증]: 예외 발생 시 saveAll은 호출되지 않아야 함
-        verify(exactly = 1) { inventoryRepository.findAllByProductOptionIdsWithLock(listOf(10L)) }
+        verify(exactly = 1) { inventoryRepository.findAllByProductOptionIds(listOf(10L)) }
         verify(exactly = 1) { inventoryReservationRepository.countActiveReservations(userId) }
         verify(exactly = 1) { inventoryReservationRepository.sumQuantityByProductOptionIdAndStatus(10L, any()) }
         verify(exactly = 0) { inventoryReservationRepository.saveAll(any()) }
@@ -199,7 +200,7 @@ class InventoryReserveServiceTest {
         )
 
         // Mocking
-        every { inventoryRepository.findAllByProductOptionIdsWithLock(listOf(10L, 20L)) } returns listOf(inventory1, inventory2)
+        every { inventoryRepository.findAllByProductOptionIds(listOf(10L, 20L)) } returns listOf(inventory1, inventory2)
         every { inventoryReservationRepository.countActiveReservations(userId) } returns 0
         every { inventoryReservationRepository.sumQuantityByProductOptionIdAndStatus(10L, any()) } returns 90
         every { inventoryReservationRepository.sumQuantityByProductOptionIdAndStatus(20L, any()) } returns 185
@@ -210,7 +211,7 @@ class InventoryReserveServiceTest {
 
         // Then
         // [검증]: 모든 상품에 대해 재고 조회(bulk) 및 예약 생성(bulk)이 호출되어야 함
-        verify(exactly = 1) { inventoryRepository.findAllByProductOptionIdsWithLock(listOf(10L, 20L)) }
+        verify(exactly = 1) { inventoryRepository.findAllByProductOptionIds(listOf(10L, 20L)) }
         verify(exactly = 1) { inventoryReservationRepository.countActiveReservations(userId) }
         verify(exactly = 1) { inventoryReservationRepository.sumQuantityByProductOptionIdAndStatus(10L, any()) }
         verify(exactly = 1) { inventoryReservationRepository.sumQuantityByProductOptionIdAndStatus(20L, any()) }
@@ -249,7 +250,7 @@ class InventoryReserveServiceTest {
         )
 
         // Mocking
-        every { inventoryRepository.findAllByProductOptionIdsWithLock(listOf(10L)) } returns listOf(inventory)
+        every { inventoryRepository.findAllByProductOptionIds(listOf(10L)) } returns listOf(inventory)
         every { inventoryReservationRepository.countActiveReservations(userId) } returns 0
         every { inventoryReservationRepository.sumQuantityByProductOptionIdAndStatus(10L, any()) } returns 90
         every { inventoryReservationRepository.saveAll(any()) } returns listOf(savedReservation)
@@ -286,7 +287,7 @@ class InventoryReserveServiceTest {
         )
 
         // Mocking
-        every { inventoryRepository.findAllByProductOptionIdsWithLock(listOf(10L)) } returns listOf(inventory)
+        every { inventoryRepository.findAllByProductOptionIds(listOf(10L)) } returns listOf(inventory)
         every { inventoryReservationRepository.countActiveReservations(userId) } returns 0
         every { inventoryReservationRepository.sumQuantityByProductOptionIdAndStatus(10L, any()) } returns 80
         every { inventoryReservationRepository.saveAll(any()) } returns listOf(savedReservation)
