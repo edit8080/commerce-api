@@ -2,16 +2,11 @@ package com.beanbliss.domain.coupon.repository
 
 import com.beanbliss.domain.coupon.entity.CouponTicketEntity
 import com.beanbliss.domain.coupon.entity.CouponTicketStatus
-import jakarta.persistence.LockModeType
-import jakarta.persistence.QueryHint
 import org.springframework.data.jpa.repository.JpaRepository
-import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
-import org.springframework.data.jpa.repository.QueryHints
 import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
-import org.springframework.transaction.annotation.Transactional
 
 /**
  * [책임]: Spring Data JPA를 활용한 CouponTicket 영속성 처리
@@ -19,15 +14,10 @@ import org.springframework.transaction.annotation.Transactional
  */
 interface CouponTicketJpaRepository : JpaRepository<CouponTicketEntity, Long> {
     /**
-     * 발급 가능한 티켓 조회 및 락 설정 (FOR UPDATE SKIP LOCKED)
-     * - status = 'AVAILABLE'인 티켓 중 하나를 선점
-     * - PESSIMISTIC_WRITE 락으로 동시 접근 제어
-     * - 이미 락이 걸린 티켓은 SKIP LOCKED(value='-2')로 다음 티켓 자동 조회
+     * 발급 가능한 티켓 조회 (일반 SELECT)
+     * - status = 'AVAILABLE'인 티켓 중 하나를 조회
+     * - 동시성 제어는 Redisson 분산 락으로 처리
      */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @QueryHints(value = [
-        QueryHint(name = "jakarta.persistence.lock.timeout", value = "-2")
-    ])
     @Query("""
         SELECT ct
         FROM CouponTicketEntity ct
