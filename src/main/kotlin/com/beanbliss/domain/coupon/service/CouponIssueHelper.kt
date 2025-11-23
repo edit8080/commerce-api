@@ -23,7 +23,7 @@ class CouponIssueHelper(
         userId: Long,
         coupon: CouponService.CouponInfo
     ): IssueCouponResponse {
-        val ticket = couponTicketService.findAvailableTicketWithLock(couponId)
+        val ticket = couponTicketService.findAvailableTicket(couponId)
         val userCoupon = userCouponService.createUserCoupon(userId, couponId)
         couponTicketService.issueTicketToUser(ticket.id, userId, userCoupon.id)
 

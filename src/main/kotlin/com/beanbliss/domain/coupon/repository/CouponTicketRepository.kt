@@ -8,15 +8,13 @@ import com.beanbliss.domain.coupon.entity.CouponTicketEntity
  */
 interface CouponTicketRepository {
     /**
-     * 발급 가능한 티켓 조회 및 락 설정 (FOR UPDATE SKIP LOCKED)
+     * 발급 가능한 티켓 조회
      * - status = 'AVAILABLE'인 티켓 중 하나를 선점
-     * - 이미 락이 걸린 티켓은 건너뛰고 다음 티켓 자동 선택
-     * - 조회된 티켓은 즉시 락 상태가 되어 다른 요청의 조회 불가
      *
      * @param couponId 쿠폰 ID
      * @return 선점된 티켓 (없으면 null)
      */
-    fun findAvailableTicketWithLock(couponId: Long): CouponTicketEntity?
+    fun findAvailableTicket(couponId: Long): CouponTicketEntity?
 
     /**
      * 티켓을 사용자에게 발급

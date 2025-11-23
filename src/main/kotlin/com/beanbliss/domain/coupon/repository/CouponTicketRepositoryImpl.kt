@@ -26,7 +26,7 @@ interface CouponTicketJpaRepository : JpaRepository<CouponTicketEntity, Long> {
         ORDER BY ct.id ASC
         LIMIT 1
     """)
-    fun findAvailableTicketWithLock(@Param("couponId") couponId: Long): CouponTicketEntity?
+    fun findAvailableTicket(@Param("couponId") couponId: Long): CouponTicketEntity?
 
     /**
      * 티켓을 사용자에게 발급
@@ -60,21 +60,6 @@ interface CouponTicketJpaRepository : JpaRepository<CouponTicketEntity, Long> {
         AND ct.userId IS NULL
     """)
     fun countAvailableTickets(@Param("couponId") couponId: Long): Long
-
-    /**
-     * 쿠폰 ID와 상태로 티켓 개수 조회
-     */
-    @Query("""
-        SELECT COUNT(ct)
-        FROM CouponTicketEntity ct
-        WHERE ct.couponId = :couponId
-        AND ct.status = :status
-        AND ct.userId IS NULL
-    """)
-    fun countByCouponIdAndStatus(
-        @Param("couponId") couponId: Long,
-        @Param("status") status: CouponTicketStatus
-    ): Long
 }
 
 /**
@@ -87,8 +72,8 @@ class CouponTicketRepositoryImpl(
     private val couponTicketJpaRepository: CouponTicketJpaRepository
 ) : CouponTicketRepository {
 
-    override fun findAvailableTicketWithLock(couponId: Long): CouponTicketEntity? {
-        return couponTicketJpaRepository.findAvailableTicketWithLock(couponId)
+    override fun findAvailableTicket(couponId: Long): CouponTicketEntity? {
+        return couponTicketJpaRepository.findAvailableTicket(couponId)
     }
 
     override fun issueTicketToUser(ticketId: Long, userId: Long, userCouponId: Long) {
