@@ -11,12 +11,13 @@ import java.time.LocalDateTime
 /**
  * [책임]: 사용자 잔액 비즈니스 로직 처리
  * - 잔액 조회 (레코드 없으면 null 반환)
- * - 잔액 충전 (UPSERT: 없으면 INSERT, 있으면 UPDATE)
+ * - 잔액 충전/차감은 BalanceHelper에 위임
  */
 @Service
 @Transactional(readOnly = true)
 class BalanceService(
-    private val balanceRepository: BalanceRepository
+    private val balanceRepository: BalanceRepository,
+    private val balanceHelper: BalanceHelper
 ) {
 
     /**
@@ -40,32 +41,9 @@ class BalanceService(
         )
     }
 
-    @Transactional
     fun chargeBalance(userId: Long, chargeAmount: Int): BalanceInfo {
-        // 1. 비관적 락으로 잔액 조회 (FOR UPDATE)
-        val existingBalance = balanceRepository.findByUserIdWithLock(userId)
+        val savedBalance = balanceHelper.chargeBalance(userId, chargeAmount)
 
-        val now = LocalDateTime.now()
-
-        // 2. UPSERT: 레코드 존재 여부에 따라 UPDATE 또는 INSERT
-        val savedBalance = if (existingBalance != null) {
-            // UPDATE: 기존 잔액에 충전 금액 추가
-            existingBalance.amount = existingBalance.amount.add(chargeAmount.toBigDecimal())
-            existingBalance.updatedAt = now
-            balanceRepository.save(existingBalance)
-        } else {
-            // INSERT: 새로운 잔액 레코드 생성 (0 + chargeAmount)
-            val newBalance = BalanceEntity(
-                id = 0, // Auto-generated
-                userId = userId,
-                amount = chargeAmount.toBigDecimal(),
-                createdAt = now,
-                updatedAt = now
-            )
-            balanceRepository.save(newBalance)
-        }
-
-        // 3. Entity → Service DTO 변환 후 반환
         return BalanceInfo(
             userId = savedBalance.userId,
             amount = savedBalance.amount.toInt(),
@@ -73,26 +51,7 @@ class BalanceService(
         )
     }
 
-    @Transactional
     fun deductBalance(userId: Long, amount: Int) {
-        // 1. 비관적 락으로 잔액 조회 (FOR UPDATE)
-        val balance = balanceRepository.findByUserIdWithLock(userId)
-            ?: throw BalanceNotFoundException("사용자 ID: $userId 의 잔액 정보를 찾을 수 없습니다.")
-
-        // 2. 잔액 충분성 검증
-        val amountDecimal = amount.toBigDecimal()
-        if (balance.amount < amountDecimal) {
-            throw InsufficientBalanceException(
-                "잔액이 부족합니다. 현재 잔액: ${balance.amount.toInt()}원, 결제 금액: ${amount}원"
-            )
-        }
-
-        // 3. 잔액 차감
-        val now = LocalDateTime.now()
-        balance.amount = balance.amount.subtract(amountDecimal)
-        balance.updatedAt = now
-
-        // 4. 변경 사항 저장
-        balanceRepository.save(balance)
+        balanceHelper.deductBalance(userId, amount)
     }
 }
