@@ -27,7 +27,7 @@ import java.time.LocalDateTime
  * - UserService: 사용자 존재 여부 확인
  * - CouponService: 쿠폰 유효성 검증
  * - UserCouponService: 중복 발급 확인 및 사용자 쿠폰 생성
- * - CouponTicketService: 티켓 선점 (FOR UPDATE SKIP LOCKED) 및 발급 (상태 변경 + 사용자 정보 기록)
+ * - CouponTicketService: 티켓 선점 및 발급 (상태 변경 + 사용자 정보 기록)
  */
 @DisplayName("쿠폰 발급 UseCase 테스트")
 class CouponIssueUseCaseTest {
@@ -36,6 +36,7 @@ class CouponIssueUseCaseTest {
     private lateinit var couponService: CouponService
     private lateinit var userCouponService: UserCouponService
     private lateinit var couponTicketService: CouponTicketService
+    private lateinit var couponIssueHelper: CouponIssueHelper
     private lateinit var couponIssueUseCase: CouponIssueUseCase
 
     @BeforeEach
@@ -44,7 +45,8 @@ class CouponIssueUseCaseTest {
         couponService = mockk()
         userCouponService = mockk()
         couponTicketService = mockk()
-        couponIssueUseCase = CouponIssueUseCase(userService, couponService, userCouponService, couponTicketService)
+        couponIssueHelper = mockk()
+        couponIssueUseCase = CouponIssueUseCase(userService, couponService, userCouponService, couponIssueHelper)
     }
 
     @Test
@@ -93,7 +95,7 @@ class CouponIssueUseCaseTest {
         every { userService.validateUserExists(userId) } just Runs
         every { couponService.getValidCoupon(couponId) } returns mockCouponInfo
         every { userCouponService.validateNotAlreadyIssued(userId, couponId) } just Runs
-        every { couponTicketService.findAvailableTicketWithLock(couponId) } returns availableTicket
+        every { couponTicketService.findAvailableTicket(couponId) } returns availableTicket
         every { userCouponService.createUserCoupon(userId, couponId) } returns savedUserCoupon
         every { couponTicketService.issueTicketToUser(1L, userId, 1L) } just Runs
 
@@ -104,7 +106,7 @@ class CouponIssueUseCaseTest {
         verify(exactly = 1) { userService.validateUserExists(userId) }
         verify(exactly = 1) { couponService.getValidCoupon(couponId) }
         verify(exactly = 1) { userCouponService.validateNotAlreadyIssued(userId, couponId) }
-        verify(exactly = 1) { couponTicketService.findAvailableTicketWithLock(couponId) }
+        verify(exactly = 1) { couponTicketService.findAvailableTicket(couponId) }
         verify(exactly = 1) { userCouponService.createUserCoupon(userId, couponId) }
         verify(exactly = 1) { couponTicketService.issueTicketToUser(1L, userId, 1L) }
 
@@ -135,7 +137,7 @@ class CouponIssueUseCaseTest {
         verify(exactly = 1) { userService.validateUserExists(userId) }
         verify(exactly = 0) { couponService.getValidCoupon(any()) }
         verify(exactly = 0) { userCouponService.validateNotAlreadyIssued(any(), any()) }
-        verify(exactly = 0) { couponTicketService.findAvailableTicketWithLock(any()) }
+        verify(exactly = 0) { couponTicketService.findAvailableTicket(any()) }
     }
 
     @Test
@@ -155,7 +157,7 @@ class CouponIssueUseCaseTest {
 
         verify(exactly = 1) { userService.validateUserExists(userId) }
         verify(exactly = 1) { couponService.getValidCoupon(couponId) }
-        verify(exactly = 0) { couponTicketService.findAvailableTicketWithLock(any()) }
+        verify(exactly = 0) { couponTicketService.findAvailableTicket(any()) }
     }
 
     @Test
@@ -174,7 +176,7 @@ class CouponIssueUseCaseTest {
         }
 
         assertTrue(exception.message?.contains("만료") == true || exception.message?.contains("유효기간") == true)
-        verify(exactly = 0) { couponTicketService.findAvailableTicketWithLock(any()) }
+        verify(exactly = 0) { couponTicketService.findAvailableTicket(any()) }
     }
 
     @Test
@@ -193,7 +195,7 @@ class CouponIssueUseCaseTest {
         }
 
         assertTrue(exception.message?.contains("아직") == true || exception.message?.contains("시작") == true)
-        verify(exactly = 0) { couponTicketService.findAvailableTicketWithLock(any()) }
+        verify(exactly = 0) { couponTicketService.findAvailableTicket(any()) }
     }
 
     @Test
@@ -227,7 +229,7 @@ class CouponIssueUseCaseTest {
         }
 
         assertTrue(exception.message?.contains("이미") == true)
-        verify(exactly = 0) { couponTicketService.findAvailableTicketWithLock(any()) }
+        verify(exactly = 0) { couponTicketService.findAvailableTicket(any()) }
         verify(exactly = 0) { userCouponService.createUserCoupon(any(), any()) }
     }
 
@@ -255,7 +257,7 @@ class CouponIssueUseCaseTest {
         every { userService.validateUserExists(userId) } just Runs
         every { couponService.getValidCoupon(couponId) } returns mockCouponInfo
         every { userCouponService.validateNotAlreadyIssued(userId, couponId) } just Runs
-        every { couponTicketService.findAvailableTicketWithLock(couponId) } throws CouponOutOfStockException("쿠폰 재고가 부족합니다.")
+        every { couponTicketService.findAvailableTicket(couponId) } throws CouponOutOfStockException("쿠폰 재고가 부족합니다.")
 
         // When & Then
         val exception = assertThrows<CouponOutOfStockException> {
@@ -311,7 +313,7 @@ class CouponIssueUseCaseTest {
         every { userService.validateUserExists(userId) } just Runs
         every { couponService.getValidCoupon(couponId) } returns mockCouponInfo
         every { userCouponService.validateNotAlreadyIssued(userId, couponId) } just Runs
-        every { couponTicketService.findAvailableTicketWithLock(couponId) } returns availableTicket
+        every { couponTicketService.findAvailableTicket(couponId) } returns availableTicket
         every { userCouponService.createUserCoupon(userId, couponId) } returns savedUserCoupon
         every { couponTicketService.issueTicketToUser(1L, userId, 1L) } just Runs
 
@@ -323,7 +325,7 @@ class CouponIssueUseCaseTest {
             userService.validateUserExists(userId)
             couponService.getValidCoupon(couponId)
             userCouponService.validateNotAlreadyIssued(userId, couponId)
-            couponTicketService.findAvailableTicketWithLock(couponId)
+            couponTicketService.findAvailableTicket(couponId)
             userCouponService.createUserCoupon(userId, couponId)
             couponTicketService.issueTicketToUser(1L, userId, 1L)
         }

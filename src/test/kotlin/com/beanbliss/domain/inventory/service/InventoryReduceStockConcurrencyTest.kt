@@ -20,22 +20,6 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
-/**
- * 재고 차감 동시성 테스트
- *
- * [테스트 목표]:
- * 1. Lost Update 문제 검증 - 비관적 락 없이 동시에 재고를 차감할 때 발생
- * 2. Deadlock 문제 검증 - 여러 상품을 다른 순서로 락 획득할 때 발생
- *
- * [테스트 시나리오]:
- * - 시나리오 1: Lost Update - 같은 상품을 동시에 차감
- * - 시나리오 2: Deadlock - 여러 상품을 다른 순서로 차감
- * - 시나리오 3: 개선 후 검증 - 비관적 락 + ID 정렬
- *
- * [TransactionTemplate 사용]:
- * - @Transactional 대신 TransactionTemplate 사용
- * - commit 시점을 명시적으로 제어
- */
 @DisplayName("재고 차감 동시성 테스트")
 class InventoryReduceStockConcurrencyTest : ConcurrencyTestBase() {
 

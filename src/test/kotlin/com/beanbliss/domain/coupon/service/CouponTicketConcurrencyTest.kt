@@ -22,32 +22,6 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * 쿠폰 발급 동시성 테스트 (UseCase 기반)
- *
- * [테스트 목표]:
- * 1. CouponIssueUseCase를 통한 전체 발급 플로우의 동시성 제어 검증
- * 2. FOR UPDATE SKIP LOCKED가 동시 요청에서 정확하게 작동하는지 확인
- * 3. Over-Allocation 방지 - 티켓 수량을 초과한 발급 방지
- * 4. 트랜잭션 범위 내에서 원자성 보장
- *
- * [테스트 시나리오]:
- * - 시나리오 1: 기본 발급 플로우 - 20명이 10장 티켓을 두고 발급 경쟁
- *   (FOR UPDATE SKIP LOCKED로 Race Condition 방지, 조회 + 상태 변경이 원자적으로 처리됨)
- * - 시나리오 2: 대량 동시 발급 - 200명이 100장 티켓을 두고 발급 경쟁
- *   (정확히 100명만 성공, 나머지는 Out of Stock 예외)
- * - 시나리오 3: 중복 발급 방지 - FOR UPDATE SKIP LOCKED로 각 티켓이 한 번만 발급됨
- *   (30명이 30장 티켓 경쟁, 모든 요청 성공, 중복 발급 없음)
- *
- * [아키텍처 레이어]:
- * - UseCase (CouponIssueUseCase): 전체 발급 플로우 조율
- *   → Service 호출 순서 제어
- *   → 트랜잭션 경계 설정
- * - Service (CouponTicketService): 비즈니스 로직 처리
- *   → findAvailableTicketWithLock(): FOR UPDATE SKIP LOCKED로 조회
- *   → issueTicketToUser(): 상태 변경 + 사용자 정보 기록
- * - Repository: 데이터 접근 계층
- */
 @DisplayName("쿠폰 발급 동시성 테스트 (UseCase 기반)")
 class CouponTicketConcurrencyTest : ConcurrencyTestBase() {
 
@@ -275,8 +249,6 @@ class CouponTicketConcurrencyTest : ConcurrencyTestBase() {
         val failCount = AtomicInteger(0)
 
         // When - 30명이 동시에 CouponIssueUseCase.issueCoupon() 호출
-        // FOR UPDATE SKIP LOCKED로 인해 각 티켓은 정확히 한 번만 조회됨
-        // 각 요청은 SKIP LOCKED로 다른 요청이 락을 건 행을 건너뜀
         repeat(concurrentUsers) { userIndex ->
             executor.submit {
                 try {
@@ -301,7 +273,6 @@ class CouponTicketConcurrencyTest : ConcurrencyTestBase() {
         val remainingAvailableTickets = getRemainingAvailableTickets()
 
         // 검증
-        // FOR UPDATE SKIP LOCKED: 각 티켓이 정확히 한 번만 발급됨
         assertEquals(totalTickets, successCount.get(), "정확히 $totalTickets 명이 성공해야 합니다")
         assertEquals(0, failCount.get(), "실패한 요청이 없어야 합니다")
         assertEquals(totalTickets, issuedTickets, "정확히 $totalTickets 개의 티켓이 ISSUED 상태여야 합니다")

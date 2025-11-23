@@ -29,13 +29,14 @@ class CartGetServiceTest {
 
     // Mock 객체 (Repository Interface에 의존)
     private val cartItemRepository: CartItemRepository = mockk()
+    private val cartHelper: CartHelper = mockk()
 
     // 테스트 대상
     private lateinit var cartService: CartService
 
     @BeforeEach
     fun setUp() {
-        cartService = CartService(cartItemRepository)
+        cartService = CartService(cartItemRepository, cartHelper)
     }
 
     @Test

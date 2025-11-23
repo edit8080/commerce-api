@@ -264,7 +264,7 @@ class InventoryReservationConcurrencyTest : ConcurrencyTestBase() {
         val duplicateCount = AtomicInteger(0)
 
         // When - 동일 사용자가 동시에 2번 예약 시도
-        repeat(2) { attempt ->
+        repeat(2) {
             executor.submit {
                 try {
                     val price = testOption.price.toInt()

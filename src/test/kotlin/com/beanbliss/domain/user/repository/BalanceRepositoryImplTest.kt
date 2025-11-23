@@ -69,28 +69,6 @@ class BalanceRepositoryImplTest : RepositoryTestBase() {
     }
 
     @Test
-    @DisplayName("사용자 ID로 잔액 조회 (비관적 락) - 성공")
-    fun `findByUserIdWithLock should return balance with lock`() {
-        // When
-        val balance = balanceRepository.findByUserIdWithLock(testUser.id)
-
-        // Then
-        assertNotNull(balance)
-        assertEquals(testUser.id, balance!!.userId)
-        assertEquals(0, BigDecimal("100000.00").compareTo(balance.amount))
-    }
-
-    @Test
-    @DisplayName("사용자 ID로 잔액 조회 (비관적 락) - 존재하지 않는 경우")
-    fun `findByUserIdWithLock should return null when not exists`() {
-        // When
-        val balance = balanceRepository.findByUserIdWithLock(999L)
-
-        // Then
-        assertNull(balance)
-    }
-
-    @Test
     @DisplayName("잔액 저장 - 신규 생성")
     fun `save should create new balance`() {
         // Given: 새로운 사용자 생성
