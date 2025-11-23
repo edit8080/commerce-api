@@ -3,6 +3,7 @@ package com.beanbliss.domain.product.usecase
 import com.beanbliss.domain.order.service.OrderService
 import com.beanbliss.domain.product.service.ProductService
 import com.beanbliss.domain.product.service.ProductOptionService
+import org.springframework.cache.annotation.Cacheable
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 
@@ -56,6 +57,7 @@ class GetPopularProductsUseCase(
      * @return 인기 상품 목록 (주문 수 포함)
      * @throws IllegalStateException 데이터 정합성 오류 발생 시
      */
+    @Cacheable(value = ["popularProducts"], key = "#period + '_' + #limit")
     @Transactional(readOnly = true)
     fun getPopularProducts(period: Int, limit: Int): List<PopularProduct> {
         // 1. ORDER 도메인: 상품 옵션별 주문 수량 조회
