@@ -17,11 +17,13 @@ import org.springframework.stereotype.Component
  * - @DistributedLock 어노테이션이 붙은 메서드에 자동으로 분산 락 적용
  * - 락 로직과 비즈니스 로직 분리 (관심사 분리)
  * - SpEL(Spring Expression Language)로 동적 락 키 생성
+ * - 트랜잭션 순서 보장: 락 획득 → 트랜잭션 시작 → 로직 실행 → 트랜잭션 커밋 → 락 해제
  */
 @Aspect
 @Component
 class DistributedLockAspect(
-    private val redissonClient: RedissonClient
+    private val redissonClient: RedissonClient,
+    private val aopForTransaction: AopForTransaction
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -66,14 +68,13 @@ class DistributedLockAspect(
 
             logger.debug("Distributed lock acquired: {}", lockKey)
 
-            // 4. 메서드 실행 (비즈니스 로직)
-            return joinPoint.proceed()
+            // 4. 트랜잭션 내에서 메서드 실행 (비즈니스 로직)
+            return aopForTransaction.proceed(joinPoint)
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
             logger.error("Lock acquisition interrupted: {}", lockKey, e)
             throw DistributedLockException("락 획득 중 인터럽트가 발생했습니다.", e)
         } finally {
-            // 5. 락 해제는 반드시 finally에서, 현재 스레드 소유 여부 확인 후 해제
             try {
                 if (lock.isHeldByCurrentThread) {
                     lock.unlock()
