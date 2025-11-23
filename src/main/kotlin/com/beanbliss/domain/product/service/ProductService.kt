@@ -6,6 +6,7 @@ import com.beanbliss.domain.product.repository.ProductBasicInfo
 import com.beanbliss.domain.product.repository.ProductWithOptions
 import com.beanbliss.domain.product.repository.ProductOptionRepository
 import com.beanbliss.domain.product.repository.ProductRepository
+import org.springframework.cache.annotation.Cacheable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -44,6 +45,7 @@ class ProductService(
         return productRepository.countActiveProducts()
     }
 
+    @Cacheable(value = ["productDetail"], key = "#productId")
     fun getProductWithOptions(productId: Long): ProductWithOptions {
         // 1. Repository에서 상품 상세 조회 (활성 옵션 포함, Repository에서 정렬됨)
         val product = productRepository.findByIdWithOptions(productId)
