@@ -1,5 +1,6 @@
 package com.beanbliss.domain.user.service
 
+import com.beanbliss.common.annotation.DistributedLock
 import com.beanbliss.domain.user.entity.BalanceEntity
 import com.beanbliss.domain.user.exception.BalanceNotFoundException
 import com.beanbliss.domain.user.exception.InsufficientBalanceException
@@ -41,7 +42,6 @@ class BalanceService(
         )
     }
 
-    @Transactional
     fun chargeBalance(userId: Long, chargeAmount: Int): BalanceInfo {
         val savedBalance = balanceHelper.chargeBalance(userId, chargeAmount)
 
@@ -52,7 +52,6 @@ class BalanceService(
         )
     }
 
-    @Transactional
     fun deductBalance(userId: Long, amount: Int) {
         balanceHelper.deductBalance(userId, amount)
     }

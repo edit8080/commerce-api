@@ -15,7 +15,6 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.concurrent.CountDownLatch
@@ -59,9 +58,6 @@ class CartAddItemConcurrencyTest : ConcurrencyTestBase() {
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
 
-    @Autowired
-    private lateinit var transactionTemplate: TransactionTemplate
-
     private lateinit var testProduct: ProductEntity
     private lateinit var testOption: ProductOptionEntity
 
@@ -81,41 +77,39 @@ class CartAddItemConcurrencyTest : ConcurrencyTestBase() {
     }
 
     private fun createTestData() {
-        transactionTemplate.execute {
-            // 테스트 사용자 생성 (user_id 1-30)
-            val users = (1..30).map { userId ->
-                UserEntity(
-                    email = "testuser$userId@example.com",
-                    password = "password",
-                    name = "TestUser$userId",
-                    createdAt = LocalDateTime.now(),
-                    updatedAt = LocalDateTime.now()
-                )
-            }
-            userJpaRepository.saveAll(users)
-
-            // 테스트 상품 생성
-            testProduct = ProductEntity(
-                name = "테스트 원두",
-                description = "동시성 테스트용",
-                brand = "테스트 브랜드",
-                createdAt = LocalDateTime.now()
+        // 테스트 사용자 생성 (user_id 1-30)
+        val users = (1..30).map { userId ->
+            UserEntity(
+                email = "testuser$userId@example.com",
+                password = "password",
+                name = "TestUser$userId",
+                createdAt = LocalDateTime.now(),
+                updatedAt = LocalDateTime.now()
             )
-            productJpaRepository.save(testProduct)
-
-            // 상품 옵션 생성
-            testOption = ProductOptionEntity(
-                productId = testProduct.id,
-                optionCode = "OPT001",
-                origin = "브라질",
-                grindType = "홀빈",
-                weightGrams = 200,
-                price = BigDecimal(15000),
-                isActive = true,
-                createdAt = LocalDateTime.now()
-            )
-            productOptionJpaRepository.save(testOption)
         }
+        userJpaRepository.saveAll(users)
+
+        // 테스트 상품 생성
+        testProduct = ProductEntity(
+            name = "테스트 원두",
+            description = "동시성 테스트용",
+            brand = "테스트 브랜드",
+            createdAt = LocalDateTime.now()
+        )
+        productJpaRepository.save(testProduct)
+
+        // 상품 옵션 생성
+        testOption = ProductOptionEntity(
+            productId = testProduct.id,
+            optionCode = "OPT001",
+            origin = "브라질",
+            grindType = "홀빈",
+            weightGrams = 200,
+            price = BigDecimal(15000),
+            isActive = true,
+            createdAt = LocalDateTime.now()
+        )
+        productOptionJpaRepository.save(testOption)
     }
 
     @Test
@@ -130,16 +124,14 @@ class CartAddItemConcurrencyTest : ConcurrencyTestBase() {
         val successCount = AtomicInteger(0)
 
         // 초기 장바구니 아이템 생성 (수량: 10)
-        transactionTemplate.execute {
-            val initialCartItem = CartItemEntity(
-                id = 0L,
-                userId = userId,
-                productOptionId = testOption.id,
-                quantity = 10,
-                createdAt = LocalDateTime.now()
-            )
-            cartItemJpaRepository.save(initialCartItem)
-        }
+        val initialCartItem = CartItemEntity(
+            id = 0L,
+            userId = userId,
+            productOptionId = testOption.id,
+            quantity = 10,
+            createdAt = LocalDateTime.now()
+        )
+        cartItemJpaRepository.save(initialCartItem)
 
         // When - 10번 동시에 5개씩 추가
         repeat(concurrentRequests) { _ ->
@@ -215,16 +207,14 @@ class CartAddItemConcurrencyTest : ConcurrencyTestBase() {
         val failCount = AtomicInteger(0)
 
         // 초기 장바구니 아이템 생성 (수량: 500)
-        transactionTemplate.execute {
-            val initialCartItem = CartItemEntity(
-                id = 0L,
-                userId = userId,
-                productOptionId = testOption.id,
-                quantity = 500,
-                createdAt = LocalDateTime.now()
-            )
-            cartItemJpaRepository.save(initialCartItem)
-        }
+        val initialCartItem = CartItemEntity(
+            id = 0L,
+            userId = userId,
+            productOptionId = testOption.id,
+            quantity = 500,
+            createdAt = LocalDateTime.now()
+        )
+        cartItemJpaRepository.save(initialCartItem)
 
         // When - 5번 동시에 300개씩 추가 시도
         repeat(concurrentRequests) { _ ->
@@ -259,20 +249,18 @@ class CartAddItemConcurrencyTest : ConcurrencyTestBase() {
     @DisplayName("시나리오 4: 동일 사용자 다른 상품 옵션 동시 추가")
     fun `동일 사용자_다른 상품 옵션_동시 추가`() {
         // Given - 추가 상품 옵션 생성
-        val testOption2 = transactionTemplate.execute {
-            val option2 = ProductOptionEntity(
-                productId = testProduct.id,
-                optionCode = "OPT002",
-                origin = "콜롬비아",
-                grindType = "분쇄",
-                weightGrams = 100,
-                price = BigDecimal(12000),
-                isActive = true,
-                createdAt = LocalDateTime.now()
-            )
-            productOptionJpaRepository.save(option2)
-            option2
-        }!!
+        val option2 = ProductOptionEntity(
+            productId = testProduct.id,
+            optionCode = "OPT002",
+            origin = "콜롬비아",
+            grindType = "분쇄",
+            weightGrams = 100,
+            price = BigDecimal(12000),
+            isActive = true,
+            createdAt = LocalDateTime.now()
+        )
+        productOptionJpaRepository.save(option2)
+        val testOption2 = option2
 
         val userId = 1L
         val concurrentRequests = 10

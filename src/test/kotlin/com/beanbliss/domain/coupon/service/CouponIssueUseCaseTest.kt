@@ -6,6 +6,7 @@ import com.beanbliss.domain.coupon.entity.CouponTicketEntity
 import com.beanbliss.domain.coupon.entity.UserCouponEntity
 import com.beanbliss.domain.coupon.enums.UserCouponStatus
 import com.beanbliss.domain.coupon.exception.*
+import com.beanbliss.domain.coupon.dto.IssueCouponResponse
 import com.beanbliss.domain.user.service.UserService
 import io.mockk.*
 import org.junit.jupiter.api.Assertions.*
@@ -35,7 +36,6 @@ class CouponIssueUseCaseTest {
     private lateinit var userService: UserService
     private lateinit var couponService: CouponService
     private lateinit var userCouponService: UserCouponService
-    private lateinit var couponTicketService: CouponTicketService
     private lateinit var couponIssueHelper: CouponIssueHelper
     private lateinit var couponIssueUseCase: CouponIssueUseCase
 
@@ -44,7 +44,6 @@ class CouponIssueUseCaseTest {
         userService = mockk()
         couponService = mockk()
         userCouponService = mockk()
-        couponTicketService = mockk()
         couponIssueHelper = mockk()
         couponIssueUseCase = CouponIssueUseCase(userService, couponService, userCouponService, couponIssueHelper)
     }
@@ -70,16 +69,6 @@ class CouponIssueUseCaseTest {
             createdAt = now.minusDays(2)
         )
 
-        val availableTicket = CouponTicketEntity(
-            id = 1L,
-            couponId = couponId,
-            status = com.beanbliss.domain.coupon.entity.CouponTicketStatus.AVAILABLE,
-            userId = null,
-            userCouponId = null,
-            issuedAt = null,
-            createdAt = now
-        )
-
         val savedUserCoupon = UserCouponEntity(
             id = 1L,
             userId = userId,
@@ -91,13 +80,27 @@ class CouponIssueUseCaseTest {
             updatedAt = now
         )
 
+        val expectedResponse = IssueCouponResponse(
+            userCouponId = savedUserCoupon.id,
+            couponId = mockCouponInfo.id,
+            userId = savedUserCoupon.userId,
+            couponName = mockCouponInfo.name,
+            discountType = mockCouponInfo.discountType,
+            discountValue = mockCouponInfo.discountValue,
+            minOrderAmount = mockCouponInfo.minOrderAmount,
+            maxDiscountAmount = mockCouponInfo.maxDiscountAmount,
+            status = savedUserCoupon.status,
+            validFrom = mockCouponInfo.validFrom,
+            validUntil = mockCouponInfo.validUntil,
+            issuedAt = savedUserCoupon.createdAt
+        )
+
         // Service Mock 설정
         every { userService.validateUserExists(userId) } just Runs
         every { couponService.getValidCoupon(couponId) } returns mockCouponInfo
         every { userCouponService.validateNotAlreadyIssued(userId, couponId) } just Runs
-        every { couponTicketService.findAvailableTicket(couponId) } returns availableTicket
-        every { userCouponService.createUserCoupon(userId, couponId) } returns savedUserCoupon
-        every { couponTicketService.issueTicketToUser(1L, userId, 1L) } just Runs
+        // `couponIssueHelper`가 핵심 로직을 위임받아 처리하므로, 이 Helper의 반환값만 모킹한다.
+        every { couponIssueHelper.issueTicketToUser(couponId, userId, mockCouponInfo) } returns expectedResponse
 
         // When
         val response = couponIssueUseCase.issueCoupon(couponId, userId)
@@ -106,9 +109,7 @@ class CouponIssueUseCaseTest {
         verify(exactly = 1) { userService.validateUserExists(userId) }
         verify(exactly = 1) { couponService.getValidCoupon(couponId) }
         verify(exactly = 1) { userCouponService.validateNotAlreadyIssued(userId, couponId) }
-        verify(exactly = 1) { couponTicketService.findAvailableTicket(couponId) }
-        verify(exactly = 1) { userCouponService.createUserCoupon(userId, couponId) }
-        verify(exactly = 1) { couponTicketService.issueTicketToUser(1L, userId, 1L) }
+        verify(exactly = 1) { couponIssueHelper.issueTicketToUser(couponId, userId, mockCouponInfo) }
 
         // Then - 응답 데이터 검증
         assertNotNull(response)
@@ -137,7 +138,6 @@ class CouponIssueUseCaseTest {
         verify(exactly = 1) { userService.validateUserExists(userId) }
         verify(exactly = 0) { couponService.getValidCoupon(any()) }
         verify(exactly = 0) { userCouponService.validateNotAlreadyIssued(any(), any()) }
-        verify(exactly = 0) { couponTicketService.findAvailableTicket(any()) }
     }
 
     @Test
@@ -157,7 +157,6 @@ class CouponIssueUseCaseTest {
 
         verify(exactly = 1) { userService.validateUserExists(userId) }
         verify(exactly = 1) { couponService.getValidCoupon(couponId) }
-        verify(exactly = 0) { couponTicketService.findAvailableTicket(any()) }
     }
 
     @Test
@@ -176,7 +175,6 @@ class CouponIssueUseCaseTest {
         }
 
         assertTrue(exception.message?.contains("만료") == true || exception.message?.contains("유효기간") == true)
-        verify(exactly = 0) { couponTicketService.findAvailableTicket(any()) }
     }
 
     @Test
@@ -195,7 +193,6 @@ class CouponIssueUseCaseTest {
         }
 
         assertTrue(exception.message?.contains("아직") == true || exception.message?.contains("시작") == true)
-        verify(exactly = 0) { couponTicketService.findAvailableTicket(any()) }
     }
 
     @Test
@@ -229,7 +226,6 @@ class CouponIssueUseCaseTest {
         }
 
         assertTrue(exception.message?.contains("이미") == true)
-        verify(exactly = 0) { couponTicketService.findAvailableTicket(any()) }
         verify(exactly = 0) { userCouponService.createUserCoupon(any(), any()) }
     }
 
@@ -257,7 +253,7 @@ class CouponIssueUseCaseTest {
         every { userService.validateUserExists(userId) } just Runs
         every { couponService.getValidCoupon(couponId) } returns mockCouponInfo
         every { userCouponService.validateNotAlreadyIssued(userId, couponId) } just Runs
-        every { couponTicketService.findAvailableTicket(couponId) } throws CouponOutOfStockException("쿠폰 재고가 부족합니다.")
+        every { couponIssueHelper.issueTicketToUser(couponId, userId, mockCouponInfo) } throws CouponOutOfStockException("쿠폰 재고가 부족합니다.")
 
         // When & Then
         val exception = assertThrows<CouponOutOfStockException> {
@@ -289,16 +285,6 @@ class CouponIssueUseCaseTest {
             createdAt = now.minusDays(2)
         )
 
-        val availableTicket = CouponTicketEntity(
-            id = 1L,
-            couponId = couponId,
-            status = com.beanbliss.domain.coupon.entity.CouponTicketStatus.AVAILABLE,
-            userId = null,
-            userCouponId = null,
-            issuedAt = null,
-            createdAt = now
-        )
-
         val savedUserCoupon = UserCouponEntity(
             id = 1L,
             userId = userId,
@@ -310,12 +296,25 @@ class CouponIssueUseCaseTest {
             updatedAt = now
         )
 
+        val expectedResponse = IssueCouponResponse(
+            userCouponId = savedUserCoupon.id,
+            couponId = mockCouponInfo.id,
+            userId = savedUserCoupon.userId,
+            couponName = mockCouponInfo.name,
+            discountType = mockCouponInfo.discountType,
+            discountValue = mockCouponInfo.discountValue,
+            minOrderAmount = mockCouponInfo.minOrderAmount,
+            maxDiscountAmount = mockCouponInfo.maxDiscountAmount,
+            status = savedUserCoupon.status,
+            validFrom = mockCouponInfo.validFrom,
+            validUntil = mockCouponInfo.validUntil,
+            issuedAt = savedUserCoupon.createdAt
+        )
+
         every { userService.validateUserExists(userId) } just Runs
         every { couponService.getValidCoupon(couponId) } returns mockCouponInfo
         every { userCouponService.validateNotAlreadyIssued(userId, couponId) } just Runs
-        every { couponTicketService.findAvailableTicket(couponId) } returns availableTicket
-        every { userCouponService.createUserCoupon(userId, couponId) } returns savedUserCoupon
-        every { couponTicketService.issueTicketToUser(1L, userId, 1L) } just Runs
+        every { couponIssueHelper.issueTicketToUser(couponId, userId, mockCouponInfo) } returns expectedResponse
 
         // When
         couponIssueUseCase.issueCoupon(couponId, userId)
@@ -325,9 +324,7 @@ class CouponIssueUseCaseTest {
             userService.validateUserExists(userId)
             couponService.getValidCoupon(couponId)
             userCouponService.validateNotAlreadyIssued(userId, couponId)
-            couponTicketService.findAvailableTicket(couponId)
-            userCouponService.createUserCoupon(userId, couponId)
-            couponTicketService.issueTicketToUser(1L, userId, 1L)
+            couponIssueHelper.issueTicketToUser(couponId, userId, mockCouponInfo)
         }
     }
 }

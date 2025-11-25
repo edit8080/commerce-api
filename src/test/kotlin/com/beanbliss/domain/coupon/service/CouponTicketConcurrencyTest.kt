@@ -13,7 +13,6 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
 import java.time.LocalDateTime
@@ -35,7 +34,6 @@ class CouponTicketConcurrencyTest : ConcurrencyTestBase() {
     private lateinit var jdbcTemplate: JdbcTemplate
 
     @Autowired
-    private lateinit var transactionManager: PlatformTransactionManager
     private lateinit var transactionTemplate: TransactionTemplate
 
     private lateinit var testCoupon: CouponEntity
@@ -43,7 +41,6 @@ class CouponTicketConcurrencyTest : ConcurrencyTestBase() {
 
     @BeforeEach
     fun setUp() {
-        transactionTemplate = TransactionTemplate(transactionManager)
         cleanDatabase()
         testUserIds = createTestUsers()
         createTestCoupon()
@@ -98,24 +95,24 @@ class CouponTicketConcurrencyTest : ConcurrencyTestBase() {
     }
 
     private fun createTestUsers(): List<Long> {
-        return transactionTemplate.execute {
-        // 테스트용 사용자 미리 생성 (동시성 테스트에서 사용)
-        // 최대 동시 사용자 수(200명)보다 많이 생성
-        val testUsers = (0..250).map { index ->
-            UserEntity(
-                email = "testuser${1000 + index}@example.com",
-                password = "password",
-                name = "TestUser${1000 + index}",
-                createdAt = LocalDateTime.now(),
-                updatedAt = LocalDateTime.now()
-            )
+        transactionTemplate.execute {
+            // 테스트용 사용자 미리 생성 (동시성 테스트에서 사용)
+            // 최대 동시 사용자 수(200명)보다 많이 생성
+            val testUsers = (0..250).map { index ->
+                UserEntity(
+                    email = "testuser${1000 + index}@example.com",
+                    password = "password",
+                    name = "TestUser${1000 + index}",
+                    createdAt = LocalDateTime.now(),
+                    updatedAt = LocalDateTime.now()
+                )
             }
             testUsers.forEach { entityManager.persist(it) }
             entityManager.flush()
+        }
 
-            // 실제 생성된 사용자 ID를 DB에서 조회하여 반환
-            jdbcTemplate.queryForList("SELECT id FROM user ORDER BY id", Long::class.java)
-        } ?: emptyList()
+        // 실제 생성된 사용자 ID를 DB에서 조회하여 반환
+        return jdbcTemplate.queryForList("SELECT id FROM user ORDER BY id", Long::class.java)
     }
 
     private fun createTestCoupon() {
@@ -156,11 +153,9 @@ class CouponTicketConcurrencyTest : ConcurrencyTestBase() {
         repeat(concurrentUsers) { userIndex ->
             executor.submit {
                 try {
-                    transactionTemplate.execute {
-                        val userId = testUserIds[userIndex]
-                        couponIssueUseCase.issueCoupon(testCoupon.id, userId)
-                        successCount.incrementAndGet()
-                    }
+                    val userId = testUserIds[userIndex]
+                    couponIssueUseCase.issueCoupon(testCoupon.id, userId)
+                    successCount.incrementAndGet()
                 } catch (e: Exception) {
                     failCount.incrementAndGet()
                 } finally {
@@ -208,11 +203,9 @@ class CouponTicketConcurrencyTest : ConcurrencyTestBase() {
         repeat(concurrentUsers) { userIndex ->
             executor.submit {
                 try {
-                    transactionTemplate.execute {
-                        val userId = testUserIds[userIndex]
-                        couponIssueUseCase.issueCoupon(testCoupon.id, userId)
-                        successCount.incrementAndGet()
-                    }
+                    val userId = testUserIds[userIndex]
+                    couponIssueUseCase.issueCoupon(testCoupon.id, userId)
+                    successCount.incrementAndGet()
                 } catch (e: Exception) {
                     failCount.incrementAndGet()
                 } finally {
@@ -252,12 +245,10 @@ class CouponTicketConcurrencyTest : ConcurrencyTestBase() {
         repeat(concurrentUsers) { userIndex ->
             executor.submit {
                 try {
-                    transactionTemplate.execute {
-                        val userId = testUserIds[userIndex]
-                        couponIssueUseCase.issueCoupon(testCoupon.id, userId)
-                        issuedUserIds.add(userId)
-                        successCount.incrementAndGet()
-                    }
+                    val userId = testUserIds[userIndex]
+                    couponIssueUseCase.issueCoupon(testCoupon.id, userId)
+                    issuedUserIds.add(userId)
+                    successCount.incrementAndGet()
                 } catch (e: Exception) {
                     failCount.incrementAndGet()
                 } finally {

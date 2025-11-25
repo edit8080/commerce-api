@@ -36,13 +36,15 @@ class InventoryHelper(
         return currentStock
     }
 
-    @DistributedLock(key = "'inventory:update:' + #cartItems.![productOptionId].sort().toString()")
+    @DistributedLock(key = "'inventory:update:' + #cartItems.![productOptionId].toString()")
     @Transactional
     open fun reserveInventory(
         userId: Long,
         cartItems: List<CartItemDetail>
     ): List<InventoryService.ReservationItem> {
-        val productOptionIds = cartItems.map { it.productOptionId }
+        // 데드락 방지를 위해 productOptionId 기준으로 정렬
+        val sortedCartItems = cartItems.sortedBy { it.productOptionId }
+        val productOptionIds = sortedCartItems.map { it.productOptionId }
         val inventories = inventoryRepository.findAllByProductOptionIds(productOptionIds)
 
         if (inventories.size != productOptionIds.size) {

@@ -29,12 +29,11 @@ class DistributedLockAspect(
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
-    @Around("@annotation(distributedLock)")
-    fun aroundDistributedLock(
-        joinPoint: ProceedingJoinPoint,
-        distributedLock: DistributedLock
-    ): Any? {
+    @Around("@annotation(com.beanbliss.common.annotation.DistributedLock)")
+    fun aroundDistributedLock(joinPoint: ProceedingJoinPoint): Any? {
         val signature = joinPoint.signature as MethodSignature
+        val method = signature.method
+        val distributedLock = method.getAnnotation(DistributedLock::class.java)
         val parameterNames = signature.parameterNames
         val args = joinPoint.args
 

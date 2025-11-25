@@ -3,6 +3,8 @@ package com.beanbliss.domain.coupon.service
 import com.beanbliss.common.annotation.DistributedLock
 import com.beanbliss.domain.coupon.dto.IssueCouponResponse
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Propagation
+import org.springframework.transaction.annotation.Transactional
 
 /**
  * [책임]: 쿠폰 티켓 발급 헬퍼 (분산 락 적용)
@@ -18,6 +20,7 @@ class CouponIssueHelper(
      * 쿠폰 티켓 발급
      */
     @DistributedLock(key = "'coupon:issue:' + #couponId")
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     fun issueTicketToUser(
         couponId: Long,
         userId: Long,
