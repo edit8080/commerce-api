@@ -8,6 +8,8 @@ import org.aspectj.lang.annotation.Aspect
 import org.aspectj.lang.reflect.MethodSignature
 import org.redisson.api.RedissonClient
 import org.slf4j.LoggerFactory
+import org.springframework.core.Ordered
+import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
 
 /**
@@ -21,9 +23,9 @@ import org.springframework.stereotype.Component
  */
 @Aspect
 @Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
 class DistributedLockAspect(
-    private val redissonClient: RedissonClient,
-    private val aopForTransaction: AopForTransaction
+    private val redissonClient: RedissonClient
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -68,8 +70,9 @@ class DistributedLockAspect(
 
             logger.debug("Distributed lock acquired: {}", lockKey)
 
-            // 4. 트랜잭션 내에서 메서드 실행 (비즈니스 로직)
-            return aopForTransaction.proceed(joinPoint)
+            // 4. 메서드 실행 (비즈니스 로직)
+            // @Transactional이 설정된 메서드의 경우 이 시점에 트랜잭션이 시작됨
+            return joinPoint.proceed()
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
             logger.error("Lock acquisition interrupted: {}", lockKey, e)

@@ -18,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional
  * - 읽기 전용 트랜잭션 사용
  */
 @Service
-@Transactional(readOnly = true)
 class UserService(
     private val userRepository: UserRepository
 ) {
@@ -32,6 +31,7 @@ class UserService(
      * @param userId 사용자 ID
      * @throws ResourceNotFoundException 사용자가 존재하지 않는 경우
      */
+    @Transactional(readOnly = true)
     fun validateUserExists(userId: Long) {
         if (!userRepository.existsById(userId)) {
             throw ResourceNotFoundException("사용자 ID: ${userId}를 찾을 수 없습니다.")

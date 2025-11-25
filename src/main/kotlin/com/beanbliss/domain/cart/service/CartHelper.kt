@@ -5,6 +5,7 @@ import com.beanbliss.common.exception.InvalidParameterException
 import com.beanbliss.domain.cart.domain.CartItem
 import com.beanbliss.domain.cart.repository.CartItemRepository
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 
 /**
@@ -20,6 +21,7 @@ class CartHelper(
     }
 
     @DistributedLock(key = "'cart:add:' + #userId + ':' + #productOptionId")
+    @Transactional
     fun addCartItem(
         userId: Long,
         productOptionId: Long,

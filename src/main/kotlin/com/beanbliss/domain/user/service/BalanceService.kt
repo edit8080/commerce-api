@@ -14,7 +14,6 @@ import java.time.LocalDateTime
  * - 잔액 충전/차감은 BalanceHelper에 위임
  */
 @Service
-@Transactional(readOnly = true)
 class BalanceService(
     private val balanceRepository: BalanceRepository,
     private val balanceHelper: BalanceHelper
@@ -29,6 +28,7 @@ class BalanceService(
         val updatedAt: LocalDateTime
     )
 
+    @Transactional(readOnly = true)
     fun getBalance(userId: Long): BalanceInfo? {
         // Repository에서 잔액 조회 (레코드 없으면 null 반환)
         val balanceEntity = balanceRepository.findByUserId(userId) ?: return null
@@ -41,6 +41,7 @@ class BalanceService(
         )
     }
 
+    @Transactional
     fun chargeBalance(userId: Long, chargeAmount: Int): BalanceInfo {
         val savedBalance = balanceHelper.chargeBalance(userId, chargeAmount)
 
@@ -51,6 +52,7 @@ class BalanceService(
         )
     }
 
+    @Transactional
     fun deductBalance(userId: Long, amount: Int) {
         balanceHelper.deductBalance(userId, amount)
     }

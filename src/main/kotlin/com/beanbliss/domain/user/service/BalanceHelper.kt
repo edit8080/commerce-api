@@ -6,6 +6,7 @@ import com.beanbliss.domain.user.exception.BalanceNotFoundException
 import com.beanbliss.domain.user.exception.InsufficientBalanceException
 import com.beanbliss.domain.user.repository.BalanceRepository
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 
 /**
@@ -17,7 +18,8 @@ class BalanceHelper(
     private val balanceRepository: BalanceRepository
 ) {
 
-    @DistributedLock(key = "'balance:charge:' + #userId")
+    @DistributedLock(key = "'balance:' + #userId")
+    @Transactional
     fun chargeBalance(userId: Long, chargeAmount: Int): BalanceEntity {
         val existingBalance = balanceRepository.findByUserId(userId)
         val now = LocalDateTime.now()
@@ -38,7 +40,8 @@ class BalanceHelper(
         }
     }
 
-    @DistributedLock(key = "'balance:deduct:' + #userId")
+    @DistributedLock(key = "'balance:' + #userId")
+    @Transactional
     fun deductBalance(userId: Long, amount: Int) {
         val balance = balanceRepository.findByUserId(userId)
             ?: throw BalanceNotFoundException("사용자 ID: $userId 의 잔액 정보를 찾을 수 없습니다.")

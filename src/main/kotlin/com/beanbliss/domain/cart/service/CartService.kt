@@ -10,7 +10,6 @@ import org.springframework.transaction.annotation.Transactional
  * [책임]: 장바구니 비즈니스 로직 구현
  */
 @Service
-@Transactional(readOnly = true)
 class CartService(
     private val cartItemRepository: CartItemRepository,
     private val cartHelper: CartHelper
@@ -19,6 +18,7 @@ class CartService(
     /**
      * 장바구니 아이템 조회
      */
+    @Transactional(readOnly = true)
     fun getCartItems(userId: Long): List<CartItem> {
         return cartItemRepository.findByUserId(userId)
     }

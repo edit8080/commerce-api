@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional
  * - 티켓을 사용자에게 발급 (상태 변경 + 사용자 정보 기록)
  */
 @Service
-@Transactional(readOnly = true)
 class CouponTicketService(
     private val couponTicketRepository: CouponTicketRepository
 ) {
@@ -33,20 +32,14 @@ class CouponTicketService(
         return couponTicketRepository.saveAll(tickets)
     }
 
-    @Transactional(readOnly = false)
+    @Transactional
     fun findAvailableTicket(couponId: Long): CouponTicketEntity {
-        // FOR UPDATE SKIP LOCKED로 티켓 조회
-        // - 이미 락이 걸린 행은 자동으로 건너뜀
-        // - 조회된 티켓은 즉시 락 상태로 다른 요청 차단
         return couponTicketRepository.findAvailableTicket(couponId)
             ?: throw CouponOutOfStockException("쿠폰 재고가 부족합니다.")
     }
 
-    @Transactional(readOnly = false)
+    @Transactional
     fun issueTicketToUser(ticketId: Long, userId: Long, userCouponId: Long) {
-        // 티켓을 사용자에게 발급
-        // - status: AVAILABLE → ISSUED로 변경
-        // - userId, userCouponId, issuedAt 설정
         couponTicketRepository.issueTicketToUser(ticketId, userId, userCouponId)
     }
 }

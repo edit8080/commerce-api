@@ -29,7 +29,6 @@ import kotlin.math.min
  * - DTO 변환
  */
 @Service
-@Transactional(readOnly = true)
 class CouponService(
     private val couponRepository: CouponRepository,
     private val userCouponRepository: UserCouponRepository
@@ -137,6 +136,7 @@ class CouponService(
         )
     }
 
+    @Transactional(readOnly = true)
     fun getCoupons(page: Int, size: Int): CouponsResult {
         // 1. Repository에서 쿠폰 목록 조회 (정렬: created_at DESC)
         val coupons = couponRepository.findAllCoupons(
@@ -162,6 +162,7 @@ class CouponService(
         )
     }
 
+    @Transactional(readOnly = true)
     fun getValidCoupon(couponId: Long): CouponInfo {
         // 1. 쿠폰 조회
         val coupon = couponRepository.findById(couponId)
@@ -191,6 +192,7 @@ class CouponService(
         )
     }
 
+    @Transactional(readOnly = true)
     fun validateAndGetCoupon(userId: Long, userCouponId: Long): CouponValidationResult {
         // 1. 사용자 쿠폰 조회
         val userCoupon = userCouponRepository.findById(userCouponId)

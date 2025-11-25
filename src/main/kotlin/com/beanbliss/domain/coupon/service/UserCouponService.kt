@@ -15,7 +15,6 @@ import java.time.LocalDateTime
  * - isAvailable 계산 로직
  */
 @Service
-@Transactional(readOnly = true)
 class UserCouponService(
     private val userCouponRepository: UserCouponRepository
 ) {
@@ -35,6 +34,7 @@ class UserCouponService(
      * 2. 전체 쿠폰 개수 조회
      * 3. 도메인 데이터 반환
      */
+    @Transactional(readOnly = true)
     fun getUserCoupons(userId: Long, page: Int, size: Int): UserCouponsResult {
         // 1. Repository에서 사용자 쿠폰 목록 조회 (isAvailable 계산, 정렬, 페이징 완료)
         val now = LocalDateTime.now()
@@ -50,13 +50,13 @@ class UserCouponService(
         )
     }
 
+    @Transactional(readOnly = true)
     fun validateNotAlreadyIssued(userId: Long, couponId: Long) {
         if (userCouponRepository.existsByUserIdAndCouponId(userId, couponId)) {
             throw CouponAlreadyIssuedException("이미 발급받은 쿠폰입니다.")
         }
     }
 
-    @Transactional
     fun createUserCoupon(userId: Long, couponId: Long): UserCouponEntity {
         try {
             return userCouponRepository.save(userId, couponId)

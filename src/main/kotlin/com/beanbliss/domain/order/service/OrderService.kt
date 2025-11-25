@@ -18,7 +18,6 @@ import java.time.LocalDateTime
  * - OrderRepository, OrderItemRepository 인터페이스에만 의존
  */
 @Service
-@Transactional(readOnly = true)
 class OrderService(
     private val orderRepository: OrderRepository,
     private val orderItemRepository: OrderItemRepository
@@ -52,6 +51,7 @@ class OrderService(
      * @param limit 조회할 상품 옵션 개수
      * @return 상품 옵션별 주문 수량 목록 (ORDER 도메인만)
      */
+    @Transactional(readOnly = true)
     fun getTopOrderedProductOptions(period: Int, limit: Int): List<ProductOptionOrderCount> {
         // 1. 조회 시작 날짜 계산 (현재 시각 - period일)
         val startDate = LocalDateTime.now().minusDays(period.toLong())

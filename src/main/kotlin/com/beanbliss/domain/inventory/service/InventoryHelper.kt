@@ -11,6 +11,7 @@ import com.beanbliss.domain.inventory.repository.InventoryReservationRepository
 import com.beanbliss.domain.order.exception.DuplicateReservationException
 import com.beanbliss.domain.order.exception.InsufficientAvailableStockException
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 
 /**
@@ -23,8 +24,9 @@ class InventoryHelper(
     private val inventoryReservationRepository: InventoryReservationRepository
 ) {
 
-    @DistributedLock(key = "'inventory:addStock:' + #productOptionId")
-    fun addStock(productOptionId: Long, quantity: Int): Int {
+    @DistributedLock(key = "'inventory:update:' + #productOptionId")
+    @Transactional
+    open fun addStock(productOptionId: Long, quantity: Int): Int {
         val inventory = inventoryRepository.findByProductOptionId(productOptionId)
             ?: throw ResourceNotFoundException("상품 옵션 ID: $productOptionId 의 재고 정보를 찾을 수 없습니다.")
 
@@ -34,8 +36,9 @@ class InventoryHelper(
         return currentStock
     }
 
-    @DistributedLock(key = "'inventory:reserve:' + #userId")
-    fun reserveInventory(
+    @DistributedLock(key = "'inventory:update:' + #cartItems.![productOptionId].sort().toString()")
+    @Transactional
+    open fun reserveInventory(
         userId: Long,
         cartItems: List<CartItemDetail>
     ): List<InventoryService.ReservationItem> {
@@ -102,8 +105,9 @@ class InventoryHelper(
         }
     }
 
-    @DistributedLock(key = "'inventory:reduce:' + #cartItems.![productOptionId].sort().toString()")
-    fun reduceStockForOrder(cartItems: List<CartItemDetail>) {
+    @DistributedLock(key = "'inventory:update:' + #cartItems.![productOptionId].sort().toString()")
+    @Transactional
+    open fun reduceStockForOrder(cartItems: List<CartItemDetail>) {
         val productOptionIds = cartItems.map { it.productOptionId }
         val inventories = inventoryRepository.findAllByProductOptionIds(productOptionIds)
 

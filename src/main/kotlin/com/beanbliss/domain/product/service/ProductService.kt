@@ -18,12 +18,12 @@ import org.springframework.transaction.annotation.Transactional
  * [SRP 준수]: Product 도메인만 담당 (Inventory 도메인은 InventoryService가 담당)
  */
 @Service
-@Transactional(readOnly = true)
 class ProductService(
     private val productRepository: ProductRepository,
     private val productOptionRepository: ProductOptionRepository
 ) {
 
+    @Transactional(readOnly = true)
     fun getActiveProducts(
         page: Int,
         size: Int,
@@ -40,11 +40,13 @@ class ProductService(
         )
     }
 
+    @Transactional(readOnly = true)
     fun countActiveProducts(): Long {
         // 활성 옵션이 있는 상품의 총 개수 반환
         return productRepository.countActiveProducts()
     }
 
+    @Transactional(readOnly = true)
     @Cacheable(value = ["productDetail"], key = "#productId")
     fun getProductWithOptions(productId: Long): ProductWithOptions {
         // 1. Repository에서 상품 상세 조회 (활성 옵션 포함, Repository에서 정렬됨)
@@ -60,6 +62,7 @@ class ProductService(
         return product
     }
 
+    @Transactional(readOnly = true)
     fun getProductsByIds(productIds: List<Long>): List<ProductBasicInfo> {
         // 빈 목록인 경우 조기 반환
         if (productIds.isEmpty()) {
@@ -84,6 +87,7 @@ class ProductService(
      * @param optionIds 검증할 상품 옵션 ID 목록
      * @throws ProductOptionInactiveException 비활성화된 상품 옵션이 포함된 경우
      */
+    @Transactional(readOnly = true)
     fun validateProductOptionsActive(optionIds: List<Long>) {
         // 빈 목록 조기 반환
         if (optionIds.isEmpty()) return
