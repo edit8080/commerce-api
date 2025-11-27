@@ -117,13 +117,8 @@ class InventoryAddStockConcurrencyTest : ConcurrencyTestBase() {
         // When - 관리자 A: +100
         executor.submit {
             try {
-                Thread.sleep(10)
-                transactionTemplate.execute {
-                    val result = inventoryService.addStock(testOption.id, 100)
-                    synchronized(results) {
-                        results.add(result)
-                    }
-                }
+                val result = inventoryService.addStock(testOption.id, 100)
+                results.add(result);
             } finally {
                 latch.countDown()
             }
@@ -132,13 +127,8 @@ class InventoryAddStockConcurrencyTest : ConcurrencyTestBase() {
         // 관리자 B: +50
         executor.submit {
             try {
-                Thread.sleep(10)
-                transactionTemplate.execute {
-                    val result = inventoryService.addStock(testOption.id, 50)
-                    synchronized(results) {
-                        results.add(result)
-                    }
-                }
+                val result = inventoryService.addStock(testOption.id, 50)
+                results.add(result)
             } finally {
                 latch.countDown()
             }
@@ -171,10 +161,8 @@ class InventoryAddStockConcurrencyTest : ConcurrencyTestBase() {
         repeat(concurrentManagers) {
             executor.submit {
                 try {
-                    transactionTemplate.execute {
-                        inventoryService.addStock(testOption.id, addQuantity)
-                        successCount.incrementAndGet()
-                    }
+                    inventoryService.addStock(testOption.id, addQuantity)
+                    successCount.incrementAndGet()
                 } finally {
                     latch.countDown()
                 }
