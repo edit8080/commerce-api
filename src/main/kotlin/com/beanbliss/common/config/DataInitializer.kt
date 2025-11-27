@@ -67,10 +67,8 @@ class DataInitializer(
         log.info("🚀 Starting dummy data initialization for dev profile...")
 
         try {
-            if (isDataAlreadyInitialized()) {
-                log.info("✓ Dummy data already exists, skipping initialization")
-                return
-            }
+            // Clear existing data to ensure a clean slate for dummy data
+            clearData()
 
             val startTime = System.currentTimeMillis()
 
@@ -103,9 +101,24 @@ class DataInitializer(
         }
     }
 
-    private fun isDataAlreadyInitialized(): Boolean {
-        val userCount = entityManager.createQuery("SELECT COUNT(u) FROM UserEntity u", Long::class.java).singleResult
-        return userCount > 0
+    private fun clearData() {
+        log.info("🗑️ Clearing existing dummy data...")
+
+        // Delete in reverse order of dependencies to avoid foreign key constraint issues
+        entityManager.createQuery("DELETE FROM InventoryReservationEntity").executeUpdate()
+        entityManager.createQuery("DELETE FROM OrderItemEntity").executeUpdate()
+        entityManager.createQuery("DELETE FROM CartItemEntity").executeUpdate()
+        entityManager.createQuery("DELETE FROM OrderEntity").executeUpdate()
+        entityManager.createQuery("DELETE FROM InventoryEntity").executeUpdate()
+        entityManager.createQuery("DELETE FROM ProductOptionEntity").executeUpdate()
+        entityManager.createQuery("DELETE FROM ProductEntity").executeUpdate()
+        entityManager.createQuery("DELETE FROM CouponTicketEntity").executeUpdate()
+        entityManager.createQuery("DELETE FROM CouponEntity").executeUpdate()
+        entityManager.createQuery("DELETE FROM BalanceEntity").executeUpdate()
+        entityManager.createQuery("DELETE FROM UserEntity").executeUpdate()
+
+        entityManager.flush()
+        log.info("🗑️ Existing dummy data cleared.")
     }
 
     // ============================================================================
