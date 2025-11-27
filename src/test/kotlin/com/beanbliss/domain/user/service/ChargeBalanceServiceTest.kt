@@ -29,13 +29,13 @@ import java.time.LocalDateTime
 @DisplayName("사용자 잔액 충전 Service 테스트")
 class ChargeBalanceServiceTest {
 
-    private lateinit var balanceRepository: BalanceRepository
-    private lateinit var balanceService: BalanceService
+    private var balanceRepository: BalanceRepository = mockk()
+    private lateinit var balanceService: BalanceService;
+    private var balanceHelper: BalanceHelper = mockk()
 
     @BeforeEach
     fun setUp() {
-        balanceRepository = mockk()
-        balanceService = BalanceService(balanceRepository)
+        balanceService = BalanceService(balanceRepository, balanceHelper)
     }
 
     @Test
@@ -46,34 +46,24 @@ class ChargeBalanceServiceTest {
         val chargeAmount = 50000
         val now = LocalDateTime.now()
 
-        val mockBalance = BalanceEntity(
+        val updatedBalance = BalanceEntity(
             id = 1L,
             userId = userId,
-            amount = 30000.toBigDecimal(),
-            createdAt = now.minusDays(10),
-            updatedAt = now.minusDays(1)
-        )
-
-        val updatedBalance = BalanceEntity(
-            id = mockBalance.id,
-            userId = mockBalance.userId,
             amount = 80000.toBigDecimal(),
-            createdAt = mockBalance.createdAt,
+            createdAt = now.minusDays(10),
             updatedAt = now
         )
 
-        every { balanceRepository.findByUserIdWithLock(userId) } returns mockBalance
-        every { balanceRepository.save(any()) } returns updatedBalance
+        every { balanceHelper.chargeBalance(userId, chargeAmount) } returns updatedBalance
 
         // When
         val balanceInfo = balanceService.chargeBalance(userId, chargeAmount)
 
         // Then
-        // [비즈니스 로직 검증 1]: Repository 호출 확인
-        verify(exactly = 1) { balanceRepository.findByUserIdWithLock(userId) }
-        verify(exactly = 1) { balanceRepository.save(any()) }
+        // [비즈니스 로직 검증]: Helper 호출 확인
+        verify(exactly = 1) { balanceHelper.chargeBalance(userId, chargeAmount) }
 
-        // [비즈니스 로직 검증 2]: Service DTO - 잔액 계산이 올바르게 수행되었는가? (30000 + 50000 = 80000)
+        // [비즈니스 로직 검증]: Service DTO - 잔액 계산이 올바르게 수행되었는가? (30000 + 50000 = 80000)
         assertEquals(userId, balanceInfo.userId)
         assertEquals(80000, balanceInfo.amount)
         assertNotNull(balanceInfo.updatedAt)
@@ -95,16 +85,14 @@ class ChargeBalanceServiceTest {
             updatedAt = now
         )
 
-        every { balanceRepository.findByUserIdWithLock(userId) } returns null
-        every { balanceRepository.save(any()) } returns newBalance
+        every { balanceHelper.chargeBalance(userId, chargeAmount) } returns newBalance
 
         // When
         val balanceInfo = balanceService.chargeBalance(userId, chargeAmount)
 
         // Then
-        // [비즈니스 로직 검증]: UPSERT - INSERT 케이스 (0 + 50000 = 50000)
-        verify(exactly = 1) { balanceRepository.findByUserIdWithLock(userId) }
-        verify(exactly = 1) { balanceRepository.save(any()) }
+        // [비즈니스 로직 검증]: Helper 호출 확인
+        verify(exactly = 1) { balanceHelper.chargeBalance(userId, chargeAmount) }
 
         assertEquals(userId, balanceInfo.userId)
         assertEquals(chargeAmount, balanceInfo.amount)
@@ -119,30 +107,21 @@ class ChargeBalanceServiceTest {
         val minChargeAmount = 1000
         val now = LocalDateTime.now()
 
-        val mockBalance = BalanceEntity(
+        val updatedBalance = BalanceEntity(
             id = 1L,
             userId = userId,
-            amount = 0.toBigDecimal(),
-            createdAt = now.minusDays(10),
-            updatedAt = now.minusDays(10)
-        )
-
-        val updatedBalance = BalanceEntity(
-            id = mockBalance.id,
-            userId = mockBalance.userId,
             amount = minChargeAmount.toBigDecimal(),
-            createdAt = mockBalance.createdAt,
+            createdAt = now.minusDays(10),
             updatedAt = now
         )
 
-        every { balanceRepository.findByUserIdWithLock(userId) } returns mockBalance
-        every { balanceRepository.save(any()) } returns updatedBalance
+        every { balanceHelper.chargeBalance(userId, minChargeAmount) } returns updatedBalance
 
         // When
         val balanceInfo = balanceService.chargeBalance(userId, minChargeAmount)
 
         // Then
-        // [비즈니스 로직 검증]: 경계값 테스트 (최소값) - 0 + 1000 = 1000
+        // [비즈니스 로직 검증]: 경계값 테스트 (최소값)
         assertEquals(minChargeAmount, balanceInfo.amount)
     }
 
@@ -154,30 +133,21 @@ class ChargeBalanceServiceTest {
         val maxChargeAmount = 1000000
         val now = LocalDateTime.now()
 
-        val mockBalance = BalanceEntity(
+        val updatedBalance = BalanceEntity(
             id = 1L,
             userId = userId,
-            amount = 500000.toBigDecimal(),
-            createdAt = now.minusDays(10),
-            updatedAt = now.minusDays(1)
-        )
-
-        val updatedBalance = BalanceEntity(
-            id = mockBalance.id,
-            userId = mockBalance.userId,
             amount = 1500000.toBigDecimal(),
-            createdAt = mockBalance.createdAt,
+            createdAt = now.minusDays(10),
             updatedAt = now
         )
 
-        every { balanceRepository.findByUserIdWithLock(userId) } returns mockBalance
-        every { balanceRepository.save(any()) } returns updatedBalance
+        every { balanceHelper.chargeBalance(userId, maxChargeAmount) } returns updatedBalance
 
         // When
         val balanceInfo = balanceService.chargeBalance(userId, maxChargeAmount)
 
         // Then
-        // [비즈니스 로직 검증]: 경계값 테스트 (최대값) - 500000 + 1000000 = 1500000
+        // [비즈니스 로직 검증]: 경계값 테스트 (최대값)
         assertEquals(1500000, balanceInfo.amount)
     }
 }

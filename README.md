@@ -148,6 +148,31 @@ http://localhost:8080/swagger-ui/index.html
 
 ---
 
+## 테스트 환경
+
+### 테스트 실행
+
+```bash
+# 1. 테스트 환경 시작 (MySQL, Redis, ..)
+scripts\setup-test.bat
+
+# 2. 테스트 실행
+gradlew test
+
+# 3. 테스트 환경 종료 (선택)
+scripts\teardown-test.bat
+```
+
+### 테스트 데이터 초기화
+
+```bash
+# 컨테이너 및 데이터 완전 삭제
+scripts\teardown-test.bat --volumes
+scripts\setup-test.bat
+```
+
+---
+
 ## 더미 데이터 초기화
 
 ### 개요

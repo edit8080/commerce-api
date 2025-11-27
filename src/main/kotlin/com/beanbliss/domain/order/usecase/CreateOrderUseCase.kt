@@ -1,5 +1,6 @@
 package com.beanbliss.domain.order.usecase
 
+import com.beanbliss.common.annotation.DistributedLock
 import com.beanbliss.domain.user.service.BalanceService
 import com.beanbliss.domain.cart.domain.CartItemDetail
 import com.beanbliss.domain.cart.service.CartService
@@ -98,6 +99,8 @@ class CreateOrderUseCase(
      * @throws ProductOptionInactiveException 비활성화된 상품 옵션이 포함된 경우
      * @throws InsufficientBalanceException 사용자 잔액이 부족한 경우
      */
+    @DistributedLock(key="'create:order' + #userId")
+    @Transactional
     fun createOrder(
         userId: Long,
         userCouponId: Long?,

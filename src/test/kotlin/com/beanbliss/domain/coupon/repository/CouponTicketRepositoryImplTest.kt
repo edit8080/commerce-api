@@ -79,9 +79,9 @@ class CouponTicketRepositoryImplTest : RepositoryTestBase() {
 
     @Test
     @DisplayName("발급 가능한 티켓 조회 및 락 설정 - 성공")
-    fun `findAvailableTicketWithLock should return available ticket with lock`() {
+    fun `findAvailableTicket should return available ticket with lock`() {
         // When
-        val ticket = couponTicketRepository.findAvailableTicketWithLock(testCoupon.id)
+        val ticket = couponTicketRepository.findAvailableTicket(testCoupon.id)
 
         // Then
         assertNotNull(ticket)
@@ -93,7 +93,7 @@ class CouponTicketRepositoryImplTest : RepositoryTestBase() {
 
     @Test
     @DisplayName("발급 가능한 티켓 조회 - 티켓이 없는 경우")
-    fun `findAvailableTicketWithLock should return null when no available tickets`() {
+    fun `findAvailableTicket should return null when no available tickets`() {
         // Given: 모든 AVAILABLE 티켓을 ISSUED로 변경
         entityManager.createQuery(
             "UPDATE CouponTicketEntity ct SET ct.status = :issued WHERE ct.couponId = :couponId AND ct.status = :available"
@@ -106,7 +106,7 @@ class CouponTicketRepositoryImplTest : RepositoryTestBase() {
         entityManager.clear()
 
         // When
-        val ticket = couponTicketRepository.findAvailableTicketWithLock(testCoupon.id)
+        val ticket = couponTicketRepository.findAvailableTicket(testCoupon.id)
 
         // Then
         assertNull(ticket)
@@ -180,13 +180,13 @@ class CouponTicketRepositoryImplTest : RepositoryTestBase() {
 
     @Test
     @DisplayName("동시성 테스트 - 여러 트랜잭션에서 티켓 발급")
-    fun `findAvailableTicketWithLock should handle concurrent access`() {
+    fun `findAvailableTicket should handle concurrent access`() {
         // Given: 트랜잭션 1에서 티켓 조회 및 락 획득
-        val ticket1 = couponTicketRepository.findAvailableTicketWithLock(testCoupon.id)
+        val ticket1 = couponTicketRepository.findAvailableTicket(testCoupon.id)
         assertNotNull(ticket1)
 
         // When: 같은 쿠폰에서 다시 티켓 조회
-        val ticket2 = couponTicketRepository.findAvailableTicketWithLock(testCoupon.id)
+        val ticket2 = couponTicketRepository.findAvailableTicket(testCoupon.id)
 
         // Then: 다른 티켓이 조회되어야 함 (LIMIT 1로 첫 번째만 락)
         assertNotNull(ticket2)

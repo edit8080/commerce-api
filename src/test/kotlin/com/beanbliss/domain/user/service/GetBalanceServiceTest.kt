@@ -27,11 +27,13 @@ class GetBalanceServiceTest {
 
     private lateinit var balanceRepository: BalanceRepository
     private lateinit var balanceService: BalanceService
+    private lateinit var balanceHelper: BalanceHelper
 
     @BeforeEach
     fun setUp() {
         balanceRepository = mockk()
-        balanceService = BalanceService(balanceRepository)
+        balanceHelper = mockk()
+        balanceService = BalanceService(balanceRepository, balanceHelper)
     }
 
     @Test

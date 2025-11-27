@@ -25,6 +25,7 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-web")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+	implementation("org.springframework.boot:spring-boot-starter-aop")
 
 	// Kotlin
 	implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
@@ -32,6 +33,10 @@ dependencies {
 
 	// Database
 	runtimeOnly("com.mysql:mysql-connector-j")
+
+	// Redis
+	implementation("org.springframework.boot:spring-boot-starter-data-redis")
+	implementation("org.redisson:redisson-spring-boot-starter:3.27.2")
 
 	// Swagger / OpenAPI
 	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.4")
@@ -51,57 +56,6 @@ kotlin {
 	}
 }
 
-// Docker Compose tasks for test environment
-val dockerComposeFile = "docker-compose.test.yml"
-
-val dockerComposeUp = tasks.register<Exec>("dockerComposeUp") {
-	group = "docker"
-	description = "Start Docker Compose services for testing"
-
-	commandLine("docker-compose", "-f", dockerComposeFile, "up", "-d")
-
-	// 에러 무시 (이미 실행 중인 경우)
-	isIgnoreExitValue = true
-
-	doLast {
-		println("✅ Docker Compose: MySQL test container started")
-		println("⏳ Waiting for MySQL to be ready...")
-		Thread.sleep(5000) // 5초 대기
-	}
-}
-
-val dockerComposeDown = tasks.register<Exec>("dockerComposeDown") {
-	group = "docker"
-	description = "Stop Docker Compose services for testing"
-
-	commandLine("docker-compose", "-f", dockerComposeFile, "down")
-
-	doLast {
-		println("✅ Docker Compose: MySQL test container stopped")
-	}
-}
-
-val dockerComposeDownVolumes = tasks.register<Exec>("dockerComposeDownVolumes") {
-	group = "docker"
-	description = "Stop Docker Compose services and remove volumes"
-
-	commandLine("docker-compose", "-f", dockerComposeFile, "down", "-v")
-
-	doLast {
-		println("✅ Docker Compose: MySQL test container stopped and volumes removed")
-	}
-}
-
 tasks.withType<Test> {
 	useJUnitPlatform()
-
-	// 테스트 실행 전 Docker Compose 시작
-	dependsOn(dockerComposeUp)
-
-	// 테스트 실행 후 Docker Compose 종료
-	// finalizedBy(dockerComposeDown)
-
-	doFirst {
-		println("🧪 Running tests with Docker MySQL on port 3307")
-	}
 }

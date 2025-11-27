@@ -20,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional
  * - 읽기 전용 트랜잭션 사용
  */
 @Service
-@Transactional(readOnly = true)
 class ProductOptionService(
     private val productOptionRepository: ProductOptionRepository
 ) {
@@ -35,6 +34,7 @@ class ProductOptionService(
      * @param productOptionId 상품 옵션 ID
      * @return 존재하면 true, 없으면 false
      */
+    @Transactional(readOnly = true)
     fun existsById(productOptionId: Long): Boolean {
         // 활성 상태의 옵션 조회 후 null 체크
         return productOptionRepository.findActiveOptionWithProduct(productOptionId) != null
@@ -51,6 +51,7 @@ class ProductOptionService(
      * @return 활성 상태의 상품 옵션 상세 정보
      * @throws ResourceNotFoundException 상품 옵션이 없거나 비활성 상태인 경우
      */
+    @Transactional(readOnly = true)
     fun getActiveOptionWithProduct(productOptionId: Long): ProductOptionDetail {
         return productOptionRepository.findActiveOptionWithProduct(productOptionId)
             ?: throw ResourceNotFoundException("상품 옵션 ID: ${productOptionId}를 찾을 수 없습니다.")
@@ -70,6 +71,7 @@ class ProductOptionService(
      * @param optionIds 상품 옵션 ID 리스트
      * @return Map<옵션ID, 상품 옵션 상세 정보> (존재하는 것만 반환)
      */
+    @Transactional(readOnly = true)
     fun getOptionsBatch(optionIds: List<Long>): Map<Long, ProductOptionDetail> {
         if (optionIds.isEmpty()) {
             return emptyMap()

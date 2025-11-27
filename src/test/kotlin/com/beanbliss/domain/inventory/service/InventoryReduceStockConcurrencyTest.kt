@@ -20,22 +20,6 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
-/**
- * 재고 차감 동시성 테스트
- *
- * [테스트 목표]:
- * 1. Lost Update 문제 검증 - 비관적 락 없이 동시에 재고를 차감할 때 발생
- * 2. Deadlock 문제 검증 - 여러 상품을 다른 순서로 락 획득할 때 발생
- *
- * [테스트 시나리오]:
- * - 시나리오 1: Lost Update - 같은 상품을 동시에 차감
- * - 시나리오 2: Deadlock - 여러 상품을 다른 순서로 차감
- * - 시나리오 3: 개선 후 검증 - 비관적 락 + ID 정렬
- *
- * [TransactionTemplate 사용]:
- * - @Transactional 대신 TransactionTemplate 사용
- * - commit 시점을 명시적으로 제어
- */
 @DisplayName("재고 차감 동시성 테스트")
 class InventoryReduceStockConcurrencyTest : ConcurrencyTestBase() {
 
@@ -144,27 +128,25 @@ class InventoryReduceStockConcurrencyTest : ConcurrencyTestBase() {
         repeat(concurrentRequests) { i ->
             executor.submit {
                 try {
-                    transactionTemplate.execute {
-                        val cartItems = listOf(
-                            CartItemDetail(
-                                cartItemId = i.toLong(),
-                                productOptionId = testOption1.id,
-                                productName = "테스트 상품",
-                                optionCode = "OPT001",
-                                origin = "브라질",
-                                grindType = "홀빈",
-                                weightGrams = 200,
-                                price = 15000,
-                                quantity = quantityPerRequest,
-                                totalPrice = 15000 * quantityPerRequest,
-                                createdAt = LocalDateTime.now(),
-                                updatedAt = LocalDateTime.now()
-                            )
+                    val cartItems = listOf(
+                        CartItemDetail(
+                            cartItemId = i.toLong(),
+                            productOptionId = testOption1.id,
+                            productName = "테스트 상품",
+                            optionCode = "OPT001",
+                            origin = "브라질",
+                            grindType = "홀빈",
+                            weightGrams = 200,
+                            price = 15000,
+                            quantity = quantityPerRequest,
+                            totalPrice = 15000 * quantityPerRequest,
+                            createdAt = LocalDateTime.now(),
+                            updatedAt = LocalDateTime.now()
                         )
+                    )
 
-                        inventoryService.reduceStockForOrder(cartItems)
-                        successCount.incrementAndGet()
-                    }
+                    inventoryService.reduceStockForOrder(cartItems)
+                    successCount.incrementAndGet()
                 } catch (e: Exception) {
                     failCount.incrementAndGet()
                 } finally {
@@ -200,41 +182,39 @@ class InventoryReduceStockConcurrencyTest : ConcurrencyTestBase() {
         // When - 트랜잭션 A: 상품2 → 상품1
         executor.submit {
             try {
-                transactionTemplate.execute {
-                    val cartItems = listOf(
-                        CartItemDetail(
-                            cartItemId = 1L,
-                            productOptionId = testOption2.id,  // 상품 2 먼저
-                            productName = "테스트 상품",
-                            optionCode = "OPT002",
-                            origin = "콜롬비아",
-                            grindType = "홀빈",
-                            weightGrams = 200,
-                            price = 18000,
-                            quantity = 10,
-                            totalPrice = 180000,
-                            createdAt = LocalDateTime.now(),
-                            updatedAt = LocalDateTime.now()
-                        ),
-                        CartItemDetail(
-                            cartItemId = 2L,
-                            productOptionId = testOption1.id,  // 상품 1 나중
-                            productName = "테스트 상품",
-                            optionCode = "OPT001",
-                            origin = "브라질",
-                            grindType = "홀빈",
-                            weightGrams = 200,
-                            price = 15000,
-                            quantity = 10,
-                            totalPrice = 150000,
-                            createdAt = LocalDateTime.now(),
-                            updatedAt = LocalDateTime.now()
-                        )
+                val cartItems = listOf(
+                    CartItemDetail(
+                        cartItemId = 1L,
+                        productOptionId = testOption2.id,  // 상품 2 먼저
+                        productName = "테스트 상품",
+                        optionCode = "OPT002",
+                        origin = "콜롬비아",
+                        grindType = "홀빈",
+                        weightGrams = 200,
+                        price = 18000,
+                        quantity = 10,
+                        totalPrice = 180000,
+                        createdAt = LocalDateTime.now(),
+                        updatedAt = LocalDateTime.now()
+                    ),
+                    CartItemDetail(
+                        cartItemId = 2L,
+                        productOptionId = testOption1.id,  // 상품 1 나중
+                        productName = "테스트 상품",
+                        optionCode = "OPT001",
+                        origin = "브라질",
+                        grindType = "홀빈",
+                        weightGrams = 200,
+                        price = 15000,
+                        quantity = 10,
+                        totalPrice = 150000,
+                        createdAt = LocalDateTime.now(),
+                        updatedAt = LocalDateTime.now()
                     )
+                )
 
-                    inventoryService.reduceStockForOrder(cartItems)
-                    successCount.incrementAndGet()
-                }
+                inventoryService.reduceStockForOrder(cartItems)
+                successCount.incrementAndGet()
             } catch (e: Exception) {
                 if (e.message?.contains("Deadlock") == true || e.message?.contains("deadlock") == true) {
                     deadlockDetected.incrementAndGet()
@@ -248,42 +228,39 @@ class InventoryReduceStockConcurrencyTest : ConcurrencyTestBase() {
         // 트랜잭션 B: 상품1 → 상품2
         executor.submit {
             try {
-                Thread.sleep(10) // 약간의 지연으로 동시성 보장
-                transactionTemplate.execute {
-                    val cartItems = listOf(
-                        CartItemDetail(
-                            cartItemId = 3L,
-                            productOptionId = testOption1.id,  // 상품 1 먼저
-                            productName = "테스트 상품",
-                            optionCode = "OPT001",
-                            origin = "브라질",
-                            grindType = "홀빈",
-                            weightGrams = 200,
-                            price = 15000,
-                            quantity = 10,
-                            totalPrice = 150000,
-                            createdAt = LocalDateTime.now(),
-                            updatedAt = LocalDateTime.now()
-                        ),
-                        CartItemDetail(
-                            cartItemId = 4L,
-                            productOptionId = testOption2.id,  // 상품 2 나중
-                            productName = "테스트 상품",
-                            optionCode = "OPT002",
-                            origin = "콜롬비아",
-                            grindType = "홀빈",
-                            weightGrams = 200,
-                            price = 18000,
-                            quantity = 10,
-                            totalPrice = 180000,
-                            createdAt = LocalDateTime.now(),
-                            updatedAt = LocalDateTime.now()
-                        )
+                val cartItems = listOf(
+                    CartItemDetail(
+                        cartItemId = 3L,
+                        productOptionId = testOption1.id,  // 상품 1 먼저
+                        productName = "테스트 상품",
+                        optionCode = "OPT001",
+                        origin = "브라질",
+                        grindType = "홀빈",
+                        weightGrams = 200,
+                        price = 15000,
+                        quantity = 10,
+                        totalPrice = 150000,
+                        createdAt = LocalDateTime.now(),
+                        updatedAt = LocalDateTime.now()
+                    ),
+                    CartItemDetail(
+                        cartItemId = 4L,
+                        productOptionId = testOption2.id,  // 상품 2 나중
+                        productName = "테스트 상품",
+                        optionCode = "OPT002",
+                        origin = "콜롬비아",
+                        grindType = "홀빈",
+                        weightGrams = 200,
+                        price = 18000,
+                        quantity = 10,
+                        totalPrice = 180000,
+                        createdAt = LocalDateTime.now(),
+                        updatedAt = LocalDateTime.now()
                     )
+                )
 
-                    inventoryService.reduceStockForOrder(cartItems)
-                    successCount.incrementAndGet()
-                }
+                inventoryService.reduceStockForOrder(cartItems)
+                successCount.incrementAndGet()
             } catch (e: Exception) {
                 if (e.message?.contains("Deadlock") == true || e.message?.contains("deadlock") == true) {
                     deadlockDetected.incrementAndGet()
@@ -318,27 +295,25 @@ class InventoryReduceStockConcurrencyTest : ConcurrencyTestBase() {
         repeat(concurrentUsers) { i ->
             executor.submit {
                 try {
-                    transactionTemplate.execute {
-                        val cartItems = listOf(
-                            CartItemDetail(
-                                cartItemId = i.toLong(),
-                                productOptionId = testOption1.id,
-                                productName = "테스트 상품",
-                                optionCode = "OPT001",
-                                origin = "브라질",
-                                grindType = "홀빈",
-                                weightGrams = 200,
-                                price = 15000,
-                                quantity = 1,  // 1개씩
-                                totalPrice = 15000,
-                                createdAt = LocalDateTime.now(),
-                                updatedAt = LocalDateTime.now()
-                            )
+                    val cartItems = listOf(
+                        CartItemDetail(
+                            cartItemId = i.toLong(),
+                            productOptionId = testOption1.id,
+                            productName = "테스트 상품",
+                            optionCode = "OPT001",
+                            origin = "브라질",
+                            grindType = "홀빈",
+                            weightGrams = 200,
+                            price = 15000,
+                            quantity = 1,  // 1개씩
+                            totalPrice = 15000,
+                            createdAt = LocalDateTime.now(),
+                            updatedAt = LocalDateTime.now()
                         )
+                    )
 
-                        inventoryService.reduceStockForOrder(cartItems)
-                        successCount.incrementAndGet()
-                    }
+                    inventoryService.reduceStockForOrder(cartItems)
+                    successCount.incrementAndGet()
                 } catch (e: Exception) {
                     failCount.incrementAndGet()
                 } finally {
@@ -375,28 +350,25 @@ class InventoryReduceStockConcurrencyTest : ConcurrencyTestBase() {
         repeat(2) { i ->
             executor.submit {
                 try {
-                    Thread.sleep(i * 10L) // 약간의 시차
-                    transactionTemplate.execute {
-                        val cartItems = listOf(
-                            CartItemDetail(
-                                cartItemId = i.toLong(),
-                                productOptionId = testOption1.id,
-                                productName = "테스트 상품",
-                                optionCode = "OPT001",
-                                origin = "브라질",
-                                grindType = "홀빈",
-                                weightGrams = 200,
-                                price = 15000,
-                                quantity = 60,
-                                totalPrice = 900000,
-                                createdAt = LocalDateTime.now(),
-                                updatedAt = LocalDateTime.now()
-                            )
+                    val cartItems = listOf(
+                        CartItemDetail(
+                            cartItemId = i.toLong(),
+                            productOptionId = testOption1.id,
+                            productName = "테스트 상품",
+                            optionCode = "OPT001",
+                            origin = "브라질",
+                            grindType = "홀빈",
+                            weightGrams = 200,
+                            price = 15000,
+                            quantity = 60,
+                            totalPrice = 900000,
+                            createdAt = LocalDateTime.now(),
+                            updatedAt = LocalDateTime.now()
                         )
+                    )
 
-                        inventoryService.reduceStockForOrder(cartItems)
-                        successCount.incrementAndGet()
-                    }
+                    inventoryService.reduceStockForOrder(cartItems)
+                    successCount.incrementAndGet()
                 } catch (e: Exception) {
                     failCount.incrementAndGet()
                 } finally {

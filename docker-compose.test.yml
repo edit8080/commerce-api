@@ -22,6 +22,20 @@ services:
     networks:
       - test-network
 
+  redis-test:
+    image: redis:8-alpine
+    container_name: commerce-redis-test
+    ports:
+      - "6380:6379"
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - test-network
+
 networks:
   test-network:
     driver: bridge
