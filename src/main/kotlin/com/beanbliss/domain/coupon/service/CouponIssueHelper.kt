@@ -20,7 +20,7 @@ class CouponIssueHelper(
      * 쿠폰 티켓 발급
      */
     @DistributedLock(key = "'coupon:issue:' + #couponId")
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional
     fun issueTicketToUser(
         couponId: Long,
         userId: Long,
